@@ -1,0 +1,28 @@
+# new secrets
+.Renviron
+.env
+
+# old files that contain secrets or infrastructure details
+old_app.R
+butler.sh
+HashiCorp-Vault.yml
+fix-*.sh
+init-vault.sh
+hosts.yml
+vault-*.yml
+vault-config/
+vault-data/
+vault-logs/
+.vault-*
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.backup
+
+# local data and clutter
+postgres-data/
+redis-data/
+airflow/logs/
+.DS_Store
+.Rhistory
+.RData
