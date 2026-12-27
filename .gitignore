@@ -26,3 +26,5 @@ airflow/logs/
 .DS_Store
 .Rhistory
 .RData
+
+.venv/
