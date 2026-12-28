@@ -1,3 +1,4 @@
+```{r}
 library(DBI)
 library(RPostgres)
 library(dplyr)
@@ -6,8 +7,6 @@ library(jsonlite)
 library(lubridate)
 library(tidyr)
 library(wordcloud2)
-
-```{r}
 
 # ------------------------------------------------------------
 # Database connection helper
