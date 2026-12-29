@@ -1,4 +1,20 @@
+# Heading shown at the top of page
+title: "GIRL, Your Twitch Stream Management Butler"
+
+# How the page is laid out
+format:
+  dashboard:                 # cards, rows and page tabs
+    embed-resources: true    # puts charts inside index.html
+    scrolling: true          # lets viewers scroll long pages
+    df-print: kable          # shows data frames as tables
+
+# Rules for every R code chunk
+execute:
+  echo: false                # hides my code
+  warning: false             # hides R warnings
+  message: false             # hides package start-up messages
 ```{r}
+#| include: false
 library(DBI)
 library(RPostgres)
 library(dplyr)
