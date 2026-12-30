@@ -11,7 +11,12 @@ format:
     include-in-header:
       text: |
         <style>
-          .card-body:has(table) { max-height: 60vh; overflow: auto; }
+          /* every row and box is as tall as its own content */
+          .dashboard-page > .bslib-grid { grid-template-rows: none !important; grid-auto-rows: max-content !important; }
+          .dashboard-page .flow.bslib-grid { grid-auto-rows: auto !important; align-items: start; }
+          /* charts shrink with their box; wide tables scroll sideways */
+          .card-body img { max-width: 100% !important; height: auto !important; }
+          .card-body:has(table) { overflow-x: auto !important; }
         </style>
 
 # Rules for every R code chunk
