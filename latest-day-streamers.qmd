@@ -1,0 +1,38 @@
+---
+title: "Latest day streamers"
+format:
+  dashboard:
+    css: styles/latest-day-streamers.css
+    scrolling: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/data.R")
+latest_day <- format(max(all_top$per_day$stream_date))
+```
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = latest_value(all_top, "Peak", "streamers"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = latest_value(gaming, "Peak", "streamers"))
+```
+
+## Row {.flow}
+
+::: {.card title="About this number"}
+This is the number of different streamers seen in the top 100 on `r latest_day` (UTC), counted once each. It adds up every check that day, so it can be more than 100.
+
+:::
