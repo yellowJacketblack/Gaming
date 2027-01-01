@@ -1,0 +1,11 @@
+/* menu beside the page on wide screens, above it on tall screens */
+body { display: grid !important; grid-template-columns: max-content minmax(0, 1fr); grid-template-rows: max-content 1fr; }
+body > * { grid-column: 1 / -1; }
+body > #side-menu { grid-column: 1; grid-row: 2; align-self: start; }
+body > #quarto-content { grid-column: 2; grid-row: 2; min-width: 0; }
+
+@media (orientation: portrait) {
+  body { grid-template-rows: max-content max-content 1fr; }
+  body > #side-menu { grid-column: 1 / -1; flex-direction: row !important; }
+  body > #quarto-content { grid-column: 1 / -1; grid-row: 3; }
+}
