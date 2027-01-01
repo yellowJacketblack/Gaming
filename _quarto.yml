@@ -1,0 +1,10 @@
+project:
+  type: website
+  render:
+    - index.qmd
+    - unique-streams.qmd
+
+format:
+  dashboard:
+    css: styles/menu.css
+    include-before-body: menu.html
