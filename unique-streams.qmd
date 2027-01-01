@@ -77,6 +77,11 @@ new_chart("All top 100")
 #| title: "New streams per day: Gaming only"
 new_chart("Gaming only")
 ```
+
+::: {.card title="About this number"}
+A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
+:::
+
 ## Row {.flow}
 
 ```{r}
@@ -88,7 +93,3 @@ top_table("All top 100")
 #| title: "Top new streams, latest day: Gaming only"
 top_table("Gaming only")
 ```
-::: {.card title="About this number"}
-A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
-
-:::
