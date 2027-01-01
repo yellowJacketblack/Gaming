@@ -40,8 +40,17 @@ con <- DBI::dbConnect(
   password = Sys.getenv("PGPASSWORD"), sslmode = "require"
 )
 new_daily <- DBI::dbGetQuery(con, "SELECT * FROM public.new_streams_daily ORDER BY day")
+new_top <- DBI::dbGetQuery(con, "SELECT * FROM public.new_streams_top ORDER BY rank")
 DBI::dbDisconnect(con)
-
+top_table <- function(name) {
+  d <- filter(new_top, scope == name) %>% arrange(rank)
+  if (nrow(d) == 0) return(cat("No new streams yet for the latest day."))
+  d %>%
+    select(Rank = rank, Streamer = streamer, Category = category,
+           `Peak viewers` = peak_viewers) %>%
+    knitr::kable(caption = paste("Day (UTC):", d$day[1]),
+                 format.args = list(big.mark = ","))
+}
 new_chart <- function(name) {
   d <- filter(new_daily, scope == name)
   if (nrow(d) == 0) return(cat("The chart appears after a second day of data."))
@@ -68,7 +77,17 @@ new_chart("All top 100")
 #| title: "New streams per day: Gaming only"
 new_chart("Gaming only")
 ```
+## Row {.flow}
 
+```{r}
+#| title: "Top new streams, latest day: All top 100"
+top_table("All top 100")
+```
+
+```{r}
+#| title: "Top new streams, latest day: Gaming only"
+top_table("Gaming only")
+```
 ::: {.card title="About this number"}
 A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
 
