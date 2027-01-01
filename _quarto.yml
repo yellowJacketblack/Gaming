@@ -1,0 +1,13 @@
+project:
+  type: website
+  render:
+    - index.qmd
+    - unique-streams.qmd
+    - latest-day-streamers.qmd
+    - latest-day-peak-viewers.qmd
+    - latest-day-average-viewers.qmd
+
+format:
+  dashboard:
+    css: styles/menu.css
+    include-before-body: menu.html

@@ -1,0 +1,177 @@
+---
+title: "Latest day streamers"
+format:
+  dashboard:
+    css: styles/latest-day-streamers.css
+    scrolling: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/data.R")
+latest_day <- format(max(all_top$per_day$stream_date))
+```
+
+```{r}
+#| include: false
+con <- DBI::dbConnect(
+  RPostgres::Postgres(),
+  host = Sys.getenv("PGHOST"), port = as.integer(Sys.getenv("PGPORT")),
+  dbname = Sys.getenv("PGDATABASE"), user = Sys.getenv("PGUSER"),
+  password = Sys.getenv("PGPASSWORD"), sslmode = "require"
+)
+daily_counts <- DBI::dbGetQuery(con, "SELECT * FROM public.latest_streamers_daily ORDER BY day")
+top_streamers <- DBI::dbGetQuery(con, "SELECT * FROM public.latest_streamers_top ORDER BY rank")
+DBI::dbDisconnect(con)
+
+today <- as.Date(Sys.time(), tz = "UTC")
+
+streamer_count_chart <- function(name) {
+  d <- filter(daily_counts, scope == name)
+  if (nrow(d) == 0) return(cat("No data yet."))
+  ggplot(d, aes(day)) +
+    geom_col(aes(y = streamers, fill = "Streamers")) +
+    geom_line(aes(y = avg_7d, color = "7-day average"), linewidth = 1, na.rm = TRUE) +
+    geom_point(aes(y = avg_7d, color = "7-day average"), na.rm = TRUE) +
+    scale_fill_manual(values = c("Streamers" = "#829FC1")) +
+    scale_color_manual(values = c("7-day average" = "#050E1C")) +
+    scale_x_date(date_labels = "%b %d") +
+    labs(x = "Date (UTC)", y = "Streamers", fill = NULL, color = NULL) +
+    theme_minimal() + theme(legend.position = "top")
+}
+
+change_chart <- function(name) {
+  d <- filter(daily_counts, scope == name, day < today, !is.na(change))
+  if (nrow(d) == 0) return(cat("The chart appears after more full days of data."))
+  d$direction <- ifelse(d$change >= 0, "Increase", "Decrease")
+  ggplot(d, aes(day, change, fill = direction)) +
+    geom_col() +
+    geom_hline(yintercept = 0) +
+    scale_fill_manual(values = c("Increase" = "#050E1C", "Decrease" = "#829FC1")) +
+    scale_x_date(date_labels = "%b %d") +
+    labs(x = "Date (UTC)", y = "Change in streamers", fill = NULL) +
+    theme_minimal() + theme(legend.position = "top")
+}
+
+streamer_top_table <- function(name) {
+  d <- filter(top_streamers, scope == name) %>% arrange(rank)
+  if (nrow(d) == 0) return(cat("No streamers yet for the latest day."))
+  d %>%
+    select(Rank = rank, Streamer = streamer, Category = category,
+           `Peak viewers` = peak_viewers) %>%
+    knitr::kable(caption = paste("Day (UTC):", d$day[1]),
+                 format.args = list(big.mark = ","))
+}
+
+streamer_summary <- function(name) {
+  nice_date <- function(x) paste0(format(x, "%B "), as.integer(format(x, "%d")), ", ", format(x, "%Y"))
+  count <- function(n) paste(format(n, big.mark = ",", trim = TRUE),
+                             if (n == 1) "streamer" else "streamers")
+  safe <- function(x) gsub("([[:punct:]])", "\\\\\\1", x)  # names stay plain text
+
+  d <- filter(daily_counts, scope == name)
+  full <- filter(d, day < today)
+  now <- filter(d, day == today)
+  text <- character()
+
+  if (nrow(full) > 0) {
+    last <- tail(full, 1)
+    text <- c(text, paste0("On ", nice_date(last$day), " (UTC), the latest full day with data, ",
+                           count(last$streamers), " appeared."))
+    if (!is.na(last$change)) {
+      text <- c(text, if (last$change == 0) "That is the same number as the day before." else
+        paste0("That is ", format(abs(last$change), big.mark = ","),
+               if (last$change > 0) " **more** than" else " **fewer** than", " the day before."))
+    }
+    if (!is.na(last$avg_7d)) {
+      gap <- last$streamers - last$avg_7d
+      verdict <- if (abs(gap) <= 0.10 * last$avg_7d) "about the same as" else
+        if (gap > 0) "**higher than**" else "**lower than**"
+      text <- c(text, paste0("It is ", verdict, " the 7-day average of ", last$avg_7d, "."))
+    }
+  }
+  if (nrow(now) > 0) {
+    text <- c(text, paste0("So far today, ", count(now$streamers),
+                           " appeared. The day isn't over, so this can still rise."))
+  }
+
+  top <- filter(top_streamers, scope == name, rank == 1)
+  if (nrow(top) == 1) {
+    category <- if (is.na(top$category) || top$category == "") "" else paste0(" in ", safe(top$category))
+    text <- c(text, paste0("The most-watched streamer on ", nice_date(top$day), " was **",
+                           safe(top$streamer), "**", category, ", peaking at ",
+                           format(top$peak_viewers, big.mark = ",", trim = TRUE), " viewers."))
+  }
+
+  if (length(text) == 0) return("There isn't enough data yet.")
+  paste(text, collapse = " ")
+}
+```
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = latest_value(all_top, "Peak", "streamers"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = latest_value(gaming, "Peak", "streamers"))
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Streamers per day: All top 100"
+streamer_count_chart("All top 100")
+```
+
+```{r}
+#| title: "Streamers per day: Gaming only"
+streamer_count_chart("Gaming only")
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Change from previous day: All top 100"
+change_chart("All top 100")
+```
+
+```{r}
+#| title: "Change from previous day: Gaming only"
+change_chart("Gaming only")
+```
+
+## Row {.flow}
+
+::: {.card title="What the numbers say"}
+**All top 100:** `r streamer_summary("All top 100")`
+
+**Gaming only:** `r streamer_summary("Gaming only")`
+:::
+
+## Row {.flow}
+
+::: {.card title="About this number"}
+This is the number of different streamers seen in the top 100 on `r latest_day` (UTC), counted once each. It adds up every check that day, so it can be more than 100.
+:::
+
+## Row {.flow}
+
+```{r}
+#| title: "Top streamers, latest day: All top 100"
+streamer_top_table("All top 100")
+```
+
+```{r}
+#| title: "Top streamers, latest day: Gaming only"
+streamer_top_table("Gaming only")
+```

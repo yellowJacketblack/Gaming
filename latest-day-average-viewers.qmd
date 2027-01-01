@@ -1,0 +1,168 @@
+---
+title: "Latest day average viewers"
+format:
+  dashboard:
+    css: styles/latest-day-average-viewers.css
+    scrolling: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/data.R")
+latest_day <- format(max(all_top$per_day$stream_date))
+```
+```{r}
+#| include: false
+con <- DBI::dbConnect(
+  RPostgres::Postgres(),
+  host = Sys.getenv("PGHOST"), port = as.integer(Sys.getenv("PGPORT")),
+  dbname = Sys.getenv("PGDATABASE"), user = Sys.getenv("PGUSER"),
+  password = Sys.getenv("PGPASSWORD"), sslmode = "require"
+)
+avg_daily <- DBI::dbGetQuery(con, "SELECT * FROM public.average_viewers_daily ORDER BY day")
+avg_top <- DBI::dbGetQuery(con, "SELECT * FROM public.average_viewers_top ORDER BY rank")
+DBI::dbDisconnect(con)
+
+today <- as.Date(Sys.time(), tz = "UTC")
+whole <- function(x) format(round(x), big.mark = ",", trim = TRUE)
+
+avg_median_chart <- function(name) {
+  d <- filter(avg_daily, scope == name)
+  if (nrow(d) == 0) return(cat("No data yet."))
+  ggplot(d, aes(day, median)) +
+    geom_line(color = "#050E1C", linewidth = 1) +
+    geom_point(color = "#050E1C", size = 2) +
+    scale_x_date(date_labels = "%b %d") +
+    scale_y_continuous(limits = c(0, NA), labels = whole) +
+    labs(x = "Date (UTC)", y = "Median average viewers per stream") +
+    theme_minimal()
+}
+
+avg_change_chart <- function(name) {
+  d <- filter(avg_daily, scope == name, day < today, !is.na(change))
+  if (nrow(d) == 0) return(cat("The chart appears after more full days of data."))
+  d$direction <- ifelse(d$change >= 0, "Increase", "Decrease")
+  ggplot(d, aes(day, change, fill = direction)) +
+    geom_col() +
+    geom_hline(yintercept = 0) +
+    scale_fill_manual(values = c("Increase" = "#050E1C", "Decrease" = "#829FC1")) +
+    scale_x_date(date_labels = "%b %d") +
+    labs(x = "Date (UTC)", y = "Change in median viewers", fill = NULL) +
+    theme_minimal() + theme(legend.position = "top")
+}
+
+avg_top_table <- function(name) {
+  d <- filter(avg_top, scope == name) %>% arrange(rank)
+  if (nrow(d) == 0) return(cat("No streams yet for the latest day."))
+  d %>%
+    select(Rank = rank, Streamer = streamer, Category = category,
+           `Average viewers` = average_viewers, Checks = checks) %>%
+    knitr::kable(caption = paste("Day (UTC):", d$day[1]),
+                 format.args = list(big.mark = ","))
+}
+
+avg_summary <- function(name) {
+  nice_date <- function(x) paste0(format(x, "%B "), as.integer(format(x, "%d")), ", ", format(x, "%Y"))
+  safe <- function(x) gsub("([[:punct:]])", "\\\\\\1", x)  # names stay plain text
+
+  d <- filter(avg_daily, scope == name)
+  full <- filter(d, day < today)
+  now <- filter(d, day == today)
+  text <- character()
+
+  if (nrow(full) > 0) {
+    last <- tail(full, 1)
+    text <- c(text, paste0("On ", nice_date(last$day),
+                           " (UTC), the latest full day with data, the typical (median) stream averaged ",
+                           whole(last$median), " viewers."))
+    if (!is.na(last$change)) {
+      text <- c(text, if (round(last$change) == 0) "That is about the same as the day before." else
+        paste0("That is ", whole(abs(last$change)),
+               if (last$change > 0) " viewers **more** than" else " viewers **fewer** than",
+               " the day before",
+               if (is.na(last$change_percent)) "." else paste0(" (", abs(last$change_percent), "%).")))
+    }
+  }
+  if (nrow(now) > 0) {
+    text <- c(text, paste0("So far today, the median is ", whole(now$median),
+                           " viewers. The day isn't over, so this can change."))
+  }
+
+  top <- filter(avg_top, scope == name, rank == 1)
+  if (nrow(top) == 1) {
+    category <- if (is.na(top$category) || top$category == "") "" else paste0(" in ", safe(top$category))
+    text <- c(text, paste0("The stream with the highest average on ", nice_date(top$day), " was **",
+                           safe(top$streamer), "**", category, ", with ",
+                           whole(top$average_viewers), " viewers."))
+  }
+
+  if (length(text) == 0) return("There isn't enough data yet.")
+  paste(text, collapse = " ")
+}
+```
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = latest_value(all_top, "Average", "sum"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = latest_value(gaming, "Average", "sum"))
+```
+## Row {.flow}
+
+```{r}
+#| title: "Median per stream: All top 100"
+avg_median_chart("All top 100")
+```
+
+```{r}
+#| title: "Median per stream: Gaming only"
+avg_median_chart("Gaming only")
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "Change from previous day: All top 100"
+avg_change_chart("All top 100")
+```
+
+```{r}
+#| title: "Change from previous day: Gaming only"
+avg_change_chart("Gaming only")
+```
+
+## Row {.flow}
+
+::: {.card title="What the numbers say"}
+**All top 100:** `r avg_summary("All top 100")`
+
+**Gaming only:** `r avg_summary("Gaming only")`
+:::
+
+## Row {.flow}
+
+::: {.card title="About this number"}
+This shows how big the audience for top streams typically was on `r latest_day` (UTC). Viewer numbers go up and down, so we take each stream's average for the day and then add the averages together. Think of it as a daily total of typical audiences, not a headcount of people watching at one time.
+:::
+
+## Row {.flow}
+
+```{r}
+#| title: "Top streams by average viewers: All top 100"
+avg_top_table("All top 100")
+```
+
+```{r}
+#| title: "Top streams by average viewers: Gaming only"
+avg_top_table("Gaming only")
+```
