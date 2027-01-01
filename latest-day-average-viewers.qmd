@@ -15,7 +15,6 @@ execute:
 source("R/data.R")
 latest_day <- format(max(all_top$per_day$stream_date))
 ```
-
 ```{r}
 #| include: false
 con <- DBI::dbConnect(
@@ -105,7 +104,19 @@ avg_summary <- function(name) {
   paste(text, collapse = " ")
 }
 ```
+## Row {.flow}
 
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = latest_value(all_top, "Average", "sum"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = latest_value(gaming, "Average", "sum"))
+```
 ## Row {.flow}
 
 ```{r}
@@ -137,20 +148,6 @@ avg_change_chart("Gaming only")
 
 **Gaming only:** `r avg_summary("Gaming only")`
 :::
-
-## Row {.flow}
-
-```{r}
-#| content: valuebox
-#| title: "All top 100"
-list(color = "primary", value = latest_value(all_top, "Average", "sum"))
-```
-
-```{r}
-#| content: valuebox
-#| title: "Gaming only"
-list(color = "info", value = latest_value(gaming, "Average", "sum"))
-```
 
 ## Row {.flow}
 
