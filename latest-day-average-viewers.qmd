@@ -33,6 +33,6 @@ list(color = "info", value = latest_value(gaming, "Average", "sum"))
 ## Row {.flow}
 
 ::: {.card title="About this number"}
-This averages each stream's viewer count over the checks where it appeared in the top 100 on `r latest_day` (UTC), then adds those averages together. It is not the number of people watching at any one moment.
+This shows how big the audience for top streams typically was on `r latest_day` (UTC). Viewer numbers go up and down, so we take each stream's average for the day and then add the averages together. Think of it as a daily total of typical audiences, not a headcount of people watching at one time.
 
 :::
