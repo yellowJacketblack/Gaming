@@ -1,0 +1,38 @@
+---
+title: "Latest day average viewers"
+format:
+  dashboard:
+    css: styles/latest-day-average-viewers.css
+    scrolling: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/data.R")
+latest_day <- format(max(all_top$per_day$stream_date))
+```
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = latest_value(all_top, "Average", "sum"))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = latest_value(gaming, "Average", "sum"))
+```
+
+## Row {.flow}
+
+::: {.card title="About this number"}
+This averages each stream's viewer count over the checks where it appeared in the top 100 on `r latest_day` (UTC), then adds those averages together. It is not the number of people watching at any one moment.
+
+:::
