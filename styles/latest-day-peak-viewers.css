@@ -1,0 +1,3 @@
+/* styles for the Latest day peak viewers page only: rows and boxes fit their content */
+body > #quarto-content { align-self: start; grid-template-rows: none !important; grid-auto-rows: max-content !important; }
+#quarto-content .bslib-grid { grid-auto-rows: max-content !important; align-items: start; }
