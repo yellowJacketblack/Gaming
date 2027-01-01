@@ -51,6 +51,46 @@ top_table <- function(name) {
     knitr::kable(caption = paste("Day (UTC):", d$day[1]),
                  format.args = list(big.mark = ","))
 }
+analysis <- function(name) {
+  today <- as.Date(Sys.time(), tz = "UTC")
+  nice_date <- function(x) paste0(format(x, "%B "), as.integer(format(x, "%d")), ", ", format(x, "%Y"))
+  plural <- function(n) paste(format(n, big.mark = ","), if (n == 1) "new stream" else "new streams")
+  safe <- function(x) gsub("([[:punct:]])", "\\\\\\1", x)  # names stay plain text
+
+  d <- new_daily %>% filter(scope == name) %>% mutate(day = as.Date(day)) %>% arrange(day)
+  full <- filter(d, day < today)
+  now <- filter(d, day == today)
+  text <- character()
+
+  if (nrow(full) > 0) {
+    last <- tail(full, 1)
+    text <- c(text, paste0("On ", nice_date(last$day), " (UTC), the latest full day with data, ",
+                           plural(last$new_streams), " appeared."))
+    if (is.na(last$avg_7d)) {
+      text <- c(text, "A 7-day comparison will appear after more days of data.")
+    } else {
+      gap <- last$new_streams - last$avg_7d
+      verdict <- if (abs(gap) <= 0.10 * last$avg_7d) "about the same as" else
+        if (gap > 0) "**higher than**" else "**lower than**"
+      text <- c(text, paste0("That is ", verdict, " the 7-day average of ", last$avg_7d, "."))
+    }
+  }
+  if (nrow(now) > 0) {
+    text <- c(text, paste0("So far today, ", plural(now$new_streams),
+                           " appeared. The day isn't over, so this can still rise."))
+  }
+
+  top <- filter(new_top, scope == name, rank == 1)
+  if (nrow(top) == 1) {
+    category <- if (is.na(top$category) || top$category == "") "" else paste0(" in ", safe(top$category))
+    text <- c(text, paste0("The biggest new stream on ", nice_date(as.Date(top$day)), " was **",
+                           safe(top$streamer), "**", category, ", peaking at ",
+                           format(top$peak_viewers, big.mark = ",", trim = TRUE), " viewers."))
+  }
+
+  if (length(text) == 0) return("There isn't enough data yet. Analysis starts after a second day of collection.")
+  paste(text, collapse = " ")
+}
 new_chart <- function(name) {
   d <- filter(new_daily, scope == name)
   if (nrow(d) == 0) return(cat("The chart appears after a second day of data."))
@@ -77,6 +117,14 @@ new_chart("All top 100")
 #| title: "New streams per day: Gaming only"
 new_chart("Gaming only")
 ```
+
+## Row {.flow}
+
+::: {.card title="What the numbers say"}
+**All top 100:** `r analysis("All top 100")`
+
+**Gaming only:** `r analysis("Gaming only")`
+:::
 
 ::: {.card title="About this number"}
 A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
