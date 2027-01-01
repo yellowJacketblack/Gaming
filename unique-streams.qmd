@@ -1,0 +1,37 @@
+---
+title: "Unique streams"
+format:
+  dashboard:
+    css: styles/unique-streams.css
+    scrolling: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+#| include: false
+source("R/data.R")
+```
+
+## Row {.flow}
+
+```{r}
+#| content: valuebox
+#| title: "All top 100"
+list(color = "primary", value = fmt(n_distinct(all_top$streams$stream_id)))
+```
+
+```{r}
+#| content: valuebox
+#| title: "Gaming only"
+list(color = "info", value = fmt(n_distinct(gaming$streams$stream_id)))
+```
+
+## Row {.flow}
+
+::: {.card title="About this number"}
+A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
+
+:::
