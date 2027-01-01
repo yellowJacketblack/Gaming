@@ -169,7 +169,7 @@ share_chart("Gaming only")
 ## Row {.flow}
 
 ::: {.card title="About this number"}
-This shows how big the audience for top streams typically was on `r latest_day` (UTC). Viewer numbers go up and down, so we take each stream's average for the day and then add the averages together. Think of it as a daily total of typical audiences, not a headcount of people watching at one time.
+This adds together the highest viewer count of each stream seen in the top 100 on `r latest_day` (UTC). Streams peak at different times, so it is not the number of people watching at any one moment.
 :::
 ## Row {.flow}
 
