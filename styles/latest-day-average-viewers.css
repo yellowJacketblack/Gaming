@@ -1,3 +1,7 @@
 /* styles for the Latest day average viewers page only: rows and boxes fit their content */
 body > #quarto-content { align-self: start; grid-template-rows: none !important; grid-auto-rows: max-content !important; }
 #quarto-content .bslib-grid { grid-auto-rows: max-content !important; align-items: start; }
+#quarto-content > .bslib-grid { grid-template-rows: none !important; grid-auto-rows: max-content !important; }
+/* charts shrink with their box; wide tables scroll sideways */
+.card-body img { width: 100% !important; height: auto !important; }
+.card-body:has(table) { overflow-x: auto !important; }
