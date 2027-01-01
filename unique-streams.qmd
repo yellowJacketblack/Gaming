@@ -31,6 +31,44 @@ list(color = "info", value = fmt(n_distinct(gaming$streams$stream_id)))
 
 ## Row {.flow}
 
+```{r}
+#| include: false
+con <- DBI::dbConnect(
+  RPostgres::Postgres(),
+  host = Sys.getenv("PGHOST"), port = as.integer(Sys.getenv("PGPORT")),
+  dbname = Sys.getenv("PGDATABASE"), user = Sys.getenv("PGUSER"),
+  password = Sys.getenv("PGPASSWORD"), sslmode = "require"
+)
+new_daily <- DBI::dbGetQuery(con, "SELECT * FROM public.new_streams_daily ORDER BY day")
+DBI::dbDisconnect(con)
+
+new_chart <- function(name) {
+  d <- filter(new_daily, scope == name)
+  if (nrow(d) == 0) return(cat("The chart appears after a second day of data."))
+  ggplot(d, aes(day)) +
+    geom_col(aes(y = new_streams, fill = "New streams")) +
+    geom_line(aes(y = avg_7d, color = "7-day average"), linewidth = 1, na.rm = TRUE) +
+    geom_point(aes(y = avg_7d, color = "7-day average"), na.rm = TRUE) +
+    scale_fill_manual(values = c("New streams" = "#829FC1")) +
+    scale_color_manual(values = c("7-day average" = "#050E1C")) +
+    scale_x_date(date_labels = "%b %d") +
+    labs(x = "Date (UTC)", y = "Streams", fill = NULL, color = NULL) +
+    theme_minimal() + theme(legend.position = "top")
+}
+```
+
+## Row {.flow}
+
+```{r}
+#| title: "New streams per day: All top 100"
+new_chart("All top 100")
+```
+
+```{r}
+#| title: "New streams per day: Gaming only"
+new_chart("Gaming only")
+```
+
 ::: {.card title="About this number"}
 A unique stream is one live broadcast, counted once however many times it was checked. A streamer who goes live again starts a new stream.
 
