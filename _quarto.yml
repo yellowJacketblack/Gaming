@@ -4,6 +4,7 @@ project:
     - index.qmd
     - unique-streams.qmd
     - latest-day-streamers.qmd
+    - latest-day-peak-viewers.qmd
 
 format:
   dashboard:
